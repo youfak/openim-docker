@@ -205,6 +205,34 @@ services:
       - IMENV_LOG_ISSTDOUT=${LOG_IS_STDOUT}
       - IMENV_LOG_REMAINLOGLEVEL=${LOG_LEVEL}
       - IMENV_OPENIM_API_PROMETHEUS_GRAFANAURL=${GRAFANA_URL}
+      # End-to-end encrypted attachments.
+      #
+      # They are OFF unless OPENIM_ATTACHMENT_ENABLED is true: a deployment that
+      # does not offer them registers nothing, and the key service keeps serving
+      # every other domain. Enabling them without a bucket and a credential
+      # leaves the attachment domain unmounted as well.
+      #
+      # The credential set must be a SEPARATE identity from the plaintext
+      # `third` upload path above (IMENV_MINIO_*): an encrypted attachment must
+      # never travel through the plaintext path, and the two paths must not
+      # share one identity.
+      #
+      # The collector's endpoints and credentials are NOT configured here: they
+      # live in openim-attachment.yml under `gc.providers`, next to this
+      # credential, so that the uploader and the collector cannot drift apart.
+      # An operator who enables the collector must give it a credential of its
+      # own, because a collector needs to delete while an uploader must not be
+      # able to.
+      - IMENV_OPENIM_ATTACHMENT_ENABLED=${OPENIM_ATTACHMENT_ENABLED:-false}
+      - IMENV_OPENIM_ATTACHMENT_MAXCONCURRENT=${OPENIM_ATTACHMENT_MAX_CONCURRENT:-64}
+      - IMENV_OPENIM_ATTACHMENT_MINIO_BUCKET=${OPENIM_ATTACHMENT_BUCKET:-}
+      - IMENV_OPENIM_ATTACHMENT_MINIO_ACCESSKEYID=${OPENIM_ATTACHMENT_ACCESS_KEY_ID:-}
+      - IMENV_OPENIM_ATTACHMENT_MINIO_SECRETACCESSKEY=${OPENIM_ATTACHMENT_SECRET_ACCESS_KEY:-}
+      - IMENV_OPENIM_ATTACHMENT_MINIO_INTERNALADDRESS=${OPENIM_ATTACHMENT_INTERNAL_ADDRESS:-}
+      - IMENV_OPENIM_ATTACHMENT_MINIO_EXTERNALADDRESS=${OPENIM_ATTACHMENT_EXTERNAL_ADDRESS:-}
+      # The attachment collector is scheduled in openim-crontask.yml and is off
+      # by default; a physical deletion is irreversible.
+      - IMENV_OPENIM_CRONTASK_ATTACHMENTGC_ENABLE=${OPENIM_ATTACHMENT_GC_ENABLE:-false}
     restart: always
     networks:
       - openim
